@@ -1,0 +1,9 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: java-app-config
+  namespace: java-mysql-app
+data:
+  DB_SERVER: "mysql"
+  DB_NAME: "java_app_db"

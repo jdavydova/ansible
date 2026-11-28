@@ -1,0 +1,17 @@
+.git
+.gradle
+.idea
+.vscode
+
+terraform/
+ansible/
+
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.*
+**/secrets.yaml
+
+build/*
+!build/libs/
+build/libs/*
+!build/libs/java-app-1.0-SNAPSHOT.jar

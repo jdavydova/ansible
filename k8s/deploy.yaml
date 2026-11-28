@@ -1,0 +1,100 @@
+---
+- name: Deploy Java MySQL application to Kubernetes
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars_files:
+    - vars/secrets.yaml
+
+  tasks:
+    - name: Create application namespace
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Namespace
+          metadata:
+            name: java-mysql-app
+
+    - name: Create MySQL Kubernetes Secret
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Secret
+          metadata:
+            name: mysql-secret
+            namespace: java-mysql-app
+          type: Opaque
+          stringData:
+            MYSQL_ROOT_PASSWORD: "{{ mysql_root_password }}"
+            MYSQL_USER: "{{ mysql_user }}"
+            MYSQL_PASSWORD: "{{ mysql_password }}"
+            MYSQL_DATABASE: "{{ mysql_database }}"
+      no_log: true
+
+    - name: Create MySQL persistent volume claim
+      kubernetes.core.k8s:
+        state: present
+        src: "{{ playbook_dir }}/manifests/mysql-pvc.yaml"
+
+    - name: Create MySQL ConfigMap
+      kubernetes.core.k8s:
+        state: present
+        src: "{{ playbook_dir }}/manifests/mysql-configmap.yaml"
+
+    - name: Create MySQL Deployment
+      kubernetes.core.k8s:
+        state: present
+        src: "{{ playbook_dir }}/manifests/mysql-deployment.yaml"
+        wait: true
+        wait_timeout: 300
+
+    - name: Create MySQL Service
+      kubernetes.core.k8s:
+        state: present
+        src: "{{ playbook_dir }}/manifests/mysql-service.yaml"
+
+    - name: Create Java ConfigMap
+      kubernetes.core.k8s:
+        state: present
+        src: "{{ playbook_dir }}/manifests/java-configmap.yaml"
+
+    - name: Create Java Deployment
+      kubernetes.core.k8s:
+        state: present
+        src: "{{ playbook_dir }}/manifests/java-deployment.yaml"
+
+    - name: Create Java Service
+      kubernetes.core.k8s:
+        state: present
+        src: "{{ playbook_dir }}/manifests/java-service.yaml"
+
+    - name: Add NGINX Ingress Helm repository
+      kubernetes.core.helm_repository:
+        name: ingress-nginx
+        repo_url: https://kubernetes.github.io/ingress-nginx
+        repo_state: present
+
+    - name: Install NGINX Ingress Controller
+      kubernetes.core.helm:
+        name: ingress-nginx
+        chart_ref: ingress-nginx/ingress-nginx
+        chart_version: "4.14.3"
+        release_namespace: ingress-nginx
+        create_namespace: true
+        release_state: present
+        update_repo_cache: true
+        wait: true
+        timeout: 10m
+        values:
+          controller:
+            replicaCount: 1
+            service:
+              type: LoadBalancer
+
+    - name: Create Java Ingress
+      kubernetes.core.k8s:
+        state: present
+        src: "{{ playbook_dir }}/manifests/java-ingress.yaml"

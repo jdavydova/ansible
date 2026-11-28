@@ -22,3 +22,8 @@ ansible/inventory-terraform.ini
 ansible/vars/secrets.yaml
 ansible/vars/vault-password.txt
 /ansible/inventory-terraform.ini
+
+# Exercise 7 Python environment
+k8s/.venv/
+
+k8s/vars/secrets.yaml
